@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Play 777 • Admin Control</title>
+<style>
+:root{--bg:#061b19;--panel:#0d2b27;--panel2:#123a33;--gold:#f5c451;--green:#27d7a0;--muted:#9bb8ae;--red:#ff6b76}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0,#174a3e 0,transparent 35%),var(--bg);color:#f4fff9;font:15px system-ui,Arial}
+button,input{font:inherit}button{cursor:pointer;border:0;border-radius:11px;padding:10px 14px;font-weight:700;background:var(--gold);color:#241b06}
+input{width:100%;padding:12px;border-radius:10px;border:1px solid #31584e;background:#071f1c;color:#fff;outline:none}
+.wrap{max-width:1180px;margin:auto;padding:20px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}.brand{font-size:22px;font-weight:900;color:var(--gold)}.sub{color:var(--muted);font-size:12px}
+.panel{background:linear-gradient(145deg,#10352e,#0a241f);border:1px solid #285044;border-radius:18px;padding:18px;box-shadow:0 12px 35px #0005}
+.login{max-width:420px;margin:9vh auto}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}.stat strong{display:block;font-size:25px;color:var(--gold);margin-top:6px}.layout{display:grid;grid-template-columns:220px 1fr;gap:14px}
+nav{display:flex;flex-direction:column;gap:8px}nav button{background:#143d34;color:#d9f5e9;text-align:left}nav button.active{background:var(--gold);color:#241b06}
+main{min-width:0}.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:12px 0}.toolbar input{max-width:300px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:11px 8px;border-bottom:1px solid #24463e;text-align:left;vertical-align:middle}th{color:var(--gold)}.tablewrap{overflow:auto}
+.pill{padding:4px 8px;border-radius:20px;background:#174d3e;color:#8fffd0;font-size:11px}.danger{background:#54252b;color:#ffd9dc}.small{padding:7px 10px;font-size:12px;margin:2px}.secondary{background:#234a40;color:#e7fff4}.notice{padding:12px;border-radius:10px;background:#3b3218;color:#ffe6a2;margin:12px 0;font-size:13px;line-height:1.5}.hidden{display:none!important}.section{display:none}.section.active{display:block}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.muted{color:var(--muted)}.error{color:#ff9ca4}.ok{color:#86ffd0}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,1fr)}nav{display:grid;grid-template-columns:repeat(2,1fr)}.wrap{padding:12px}.top{align-items:flex-start}.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="top"><div><div class="brand">✦ PLAY 777 ADMIN</div><div class="sub">SECURE DATABASE CONTROL PANEL</div></div><button id="logout" class="hidden">Logout</button></div>
+ <section id="login" class="panel login">
+  <h2>Admin Login</h2><p class="sub">Password দিয়ে প্রবেশ করুন</p>
+  <label>Admin Password</label><input id="password" type="password" autocomplete="current-password" placeholder="Enter admin password">
+  <button id="loginBtn" style="width:100%;margin-top:16px">Login</button><p id="loginMsg" class="sub"></p>
+ </section>
+ <section id="app" class="hidden">
+  <div class="grid">
+   <div class="panel stat">Registered users<strong id="userCount">—</strong></div>
+   <div class="panel stat">Total balance<strong id="balanceTotal">—</strong></div>
+   <div class="panel stat">Banned users<strong id="bannedCount">—</strong></div>
+   <div class="panel stat">Database status<strong id="dbStatus">Connecting</strong></div>
+  </div>
+  <div class="layout">
+   <nav class="panel">
+    <button class="active" data-tab="users">Users</button>
+    <button data-tab="requests">Deposit / Withdraw</button>
+    <button data-tab="settings">Database Paths</button>
+   </nav>
+   <main>
+    <section id="users" class="panel section active">
+     <h2>User Management</h2><div class="toolbar"><input id="userSearch" placeholder="Search UID / phone / email"><button id="refreshUsers">Refresh</button></div>
+     <div class="tablewrap"><table><thead><tr><th>UID</th><th>Phone / Email</th><th>Balance</th><th>Status</th><th>Actions</th></tr></thead><tbody id="usersBody"><tr><td colspan="5">Sign in to load data.</td></tr></tbody></table></div>
+    </section>
+    <section id="requests" class="panel section">
+     <h2>Deposit / Withdraw Requests</h2>
+     <div class="notice">আপলোড করা ওয়েবসাইটের HTML-এ Deposit form দেখা গেছে, কিন্তু request record-এর নির্দিষ্ট Realtime Database path/schema পাওয়া যায়নি। তাই এখানে কোনো অনুমানভিত্তিক approve/reject বা balance credit চালানো হচ্ছে না। নিচের Database Paths অংশে প্রকৃত request path ও structure যোগ না করা পর্যন্ত এই অংশ read-only থাকবে।</div>
+     <div class="two"><div><h3>Deposit requests</h3><p class="muted" id="depositPathLabel">Path not configured</p><div id="depositList" class="muted">Not connected</div></div><div><h3>Withdraw requests</h3><p class="muted" id="withdrawPathLabel">Path not configured</p><div id="withdrawList" class="muted">Not connected</div></div></div>
+    </section>
+    <section id="settings" class="panel section">
+     <h2>Database Paths / Setup</h2>
+     <p class="muted">ওয়েবসাইটে নিশ্চিত পাওয়া user node: <b>users/{uid}</b>। Admin role node: <b>admins/{uid}</b>।</p>
+     <div class="notice">এই Password Login শুধু Admin Panel-এর সামনের Login screen। HTML-এ Password দেখা সম্ভব; তাই এটি প্রকৃত নিরাপত্তা নয়। Firebase Database Rules আলাদাভাবে সুরক্ষিত রাখুন। Rules permission না দিলে Database-এর তথ্য পড়া বা পরিবর্তন হবে না।</div>
+     <div class="two"><div><label>Deposit requests path (যাচাই করা হলে)</label><input id="depositPath" placeholder="যেমন: deposit_requests"></div><div><label>Withdraw requests path (যাচাই করা হলে)</label><input id="withdrawPath" placeholder="যেমন: withdraw_requests"></div></div>
+     <p class="sub">এই path-গুলো শুধু এই ব্রাউজারে label হিসেবে থাকে; প্রকৃত schema যাচাই না করে approve/reject সক্রিয় হয় না।</p>
+     <p id="setupMsg" class="sub"></p>
+    </section>
+   </main>
+  </div>
+ </section>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+<script>
+const firebaseConfig={
+ apiKey:"AIzaSyDa4R1osA22Rt4g4GKvMMNNYQU6slrDivg",
+ authDomain:"play777-c193c.firebaseapp.com",
+ databaseURL:"https://play777-c193c-default-rtdb.firebaseio.com",
+ projectId:"play777-c193c",
+ storageBucket:"play777-c193c.firebasestorage.app",
+ messagingSenderId:"100763024985",
+ appId:"1:100763024985:web:f0cf61275778619b9d4d2f",
+ measurementId:"G-WCF9DQ7BDF"
+};
+firebase.initializeApp(firebaseConfig);
+const db=firebase.database();
+const $=id=>document.getElementById(id);
+let allUsers={};
+const ADMIN_PASSWORD="sxadmin";
+function enterAdmin(){
+ if($("password").value!==ADMIN_PASSWORD){msg("loginMsg","ভুল Password।","error");return;}
+ $("login").classList.add("hidden");$("app").classList.remove("hidden");$("logout").classList.remove("hidden");
+ loadUsers();
+}
+$("loginBtn").onclick=enterAdmin;
+$("password").addEventListener("keydown",e=>{if(e.key==="Enter")enterAdmin();});
+$("logout").onclick=()=>{
+ $("app").classList.add("hidden");$("login").classList.remove("hidden");$("logout").classList.add("hidden");
+ $("password").value="";
+};
+function msg(id,text,cls=""){ $(id).textContent=text;$(id).className=cls; }
+async function loadUsers(){
+ $("usersBody").innerHTML='<tr><td colspan="5">Loading…</td></tr>';
+ try{
+  const snap=await db.ref("users").once("value");allUsers=snap.val()||{};
+  renderUsers();$("dbStatus").textContent="Connected";
+ }catch(e){$("usersBody").innerHTML='<tr><td colspan="5" class="error">Read denied: '+esc(e.message)+'</td></tr>';$("dbStatus").textContent="Rules denied";}
+}
+function renderUsers(){
+ const q=$("userSearch").value.toLowerCase();let rows="",total=0,banned=0,count=0;
+ Object.entries(allUsers).forEach(([uid,u])=>{
+  u=u||{};const bal=Number(u.balance)||0;total+=bal;if(u.banned)banned++;count++;
+  const hay=(uid+" "+(u.phone||"")+" "+(u.email||"")).toLowerCase();if(q&&!hay.includes(q))return;
+  rows+=`<tr><td>${esc(uid)}</td><td>${esc(u.phone||u.email||"—")}</td><td>৳${bal.toFixed(2)}</td><td><span class="pill ${u.banned?'danger':''}">${u.banned?'BANNED':esc(u.status||'ACTIVE')}</span></td><td><button class="small ${u.banned?'secondary':'danger'}" onclick="toggleBan('${encodeURIComponent(uid)}',${!u.banned})">${u.banned?'Unban':'Ban'}</button><button class="small" onclick="bonus('${encodeURIComponent(uid)}')">Bonus</button></td></tr>`;
+ });
+ $("usersBody").innerHTML=rows||'<tr><td colspan="5">কোনো user পাওয়া যায়নি।</td></tr>';
+ $("userCount").textContent=count;$("balanceTotal").textContent="৳"+total.toFixed(2);$("bannedCount").textContent=banned;
+}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+window.toggleBan=async(enc,val)=>{
+ const uid=decodeURIComponent(enc);if(!confirm((val?"Ban":"Unban")+" user "+uid+"?"))return;
+ try{await db.ref("users/"+uid).update({banned:val});allUsers[uid]={...allUsers[uid],banned:val};renderUsers();}
+ catch(e){alert("Update denied: "+e.message);}
+};
+window.bonus=async enc=>{
+ const uid=decodeURIComponent(enc),raw=prompt("Bonus amount (BDT):");if(raw===null)return;
+ const amount=Number(raw);if(!Number.isFinite(amount)||amount<=0||amount>100000){alert("সঠিক bonus amount দিন।");return;}
+ if(!confirm("৳"+amount.toFixed(2)+" bonus add করবেন?"))return;
+ try{
+  const ref=db.ref("users/"+uid+"/balance");const tx=await ref.transaction(v=>{const n=Number(v)||0;return Number((n+amount).toFixed(2));});
+  if(!tx.committed)throw new Error("Transaction was not committed");
+  allUsers[uid]={...allUsers[uid],balance:tx.snapshot.val()};renderUsers();alert("Bonus added.");
+ }catch(e){alert("Bonus update denied: "+e.message);}
+};
+$("refreshUsers").onclick=loadUsers;$("userSearch").oninput=renderUsers;
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
+ document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x===b));
+ document.querySelectorAll(".section").forEach(x=>x.classList.toggle("active",x.id===b.dataset.tab));
+});
+$("depositPath").oninput=()=>{$("depositPathLabel").textContent=$("depositPath").value||"Path not configured";};
+$("withdrawPath").oninput=()=>{$("withdrawPathLabel").textContent=$("withdrawPath").value||"Path not configured";};
+</script>
+</body></html>
